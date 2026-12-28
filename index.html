@@ -27,6 +27,28 @@
     .stick:after { content:""; position:absolute; width:48px; height:48px; left:31px; top:31px; border-radius:50%; background:rgba(255,255,255,.72); box-shadow:0 3px 10px rgba(0,0,0,.2); }
     .shot { right:28px; bottom:32px; width:88px; height:88px; border-radius:50%; border:3px solid rgba(255,255,255,.7); background:rgba(248,199,75,.8); color:#17394a; font:900 18px Arial,sans-serif; display:none; align-items:center; justify-content:center; pointer-events:auto; }
     .pass-btn { position:absolute; right:25px; bottom:25px; width:78px; height:50px; border:2px solid rgba(255,255,255,.75); border-radius:26px; color:white; background:rgba(17,111,160,.9); font:900 14px Arial,sans-serif; letter-spacing:1px; pointer-events:auto; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,.2); }
+    .menu-btn { position:absolute; top:20px; right:22px; z-index:20; width:48px; height:48px; border:2px solid rgba(255,255,255,.8); border-radius:50%; background:#092f43; color:white; font:900 20px Arial,sans-serif; pointer-events:auto; cursor:pointer; box-shadow:0 5px 14px rgba(0,0,0,.25); }
+    .panel { position:absolute; z-index:30; inset:0; display:none; align-items:center; justify-content:center; background:rgba(3,30,44,.72); backdrop-filter:blur(8px); pointer-events:auto; }
+    .panel.open { display:flex; }
+    .sheet { width:min(920px,calc(100% - 28px)); max-height:calc(100% - 28px); overflow:auto; border-radius:24px; background:#f5f0df; color:#092b3a; box-shadow:0 18px 50px rgba(0,0,0,.35); font-family:Arial,sans-serif; }
+    .sheet-head { position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:space-between; padding:18px 22px; background:#f5f0df; border-bottom:1px solid #dacfb0; }
+    .sheet-head h2 { margin:0; font:900 24px Impact,"Arial Black",sans-serif; letter-spacing:1px; }
+    .close { border:0; border-radius:50%; width:38px; height:38px; background:#092f43; color:white; cursor:pointer; font-size:20px; }
+    .tabs { display:flex; gap:8px; padding:14px 22px 0; }
+    .tab { border:0; border-radius:18px; padding:10px 14px; background:#e1dbc7; color:#092b3a; font-weight:900; cursor:pointer; }
+    .tab.active { background:#1676a5; color:white; }
+    .content { padding:18px 22px 22px; }
+    .view { display:none; }.view.active { display:block; }
+    .controls { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+    .controls select,.controls input { height:40px; border:1px solid #c9bea1; border-radius:10px; background:white; color:#092b3a; padding:0 10px; font-weight:700; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; }
+    .card { border:1px solid #d7cdb0; border-radius:14px; background:white; padding:13px; }
+    .card strong { display:block; font-size:15px; }.card span { color:#66777e; font-size:12px; }
+    .card button,.career-btn { width:100%; margin-top:10px; border:0; border-radius:9px; padding:9px; background:#1676a5; color:white; font-weight:900; cursor:pointer; }
+    .notice { margin:0 0 12px; border-radius:10px; padding:10px 12px; background:#fff4c9; font-size:13px; }
+    .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:12px 0; }.stat { border-radius:12px; background:#092f43; color:white; padding:12px; text-align:center; }.stat b { display:block; font-size:24px; }
+    .roster { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }.roster .card { cursor:pointer; }.roster .card.selected { border:2px solid #f8c74b; background:#fffdf2; }
+    @media(max-width:760px){.menu-btn{top:8px;right:8px;width:40px;height:40px}.sheet{max-height:calc(100% - 16px);width:calc(100% - 16px)}.sheet-head{padding:12px 14px}.tabs{padding:10px 14px 0}.content{padding:14px}.stats{grid-template-columns:repeat(2,1fr)}.roster{grid-template-columns:1fr}.controls input{width:100%}}
     @media (pointer:coarse), (max-width:760px) { .touch { display:block; } .shot { display:flex; } .pass-btn { right:124px; bottom:48px; width:72px; height:46px; } .help { display:none; } .topbar { top:8px; transform:translateX(-50%) scale(.78); transform-origin:top center; } }
   </style>
 </head>
@@ -43,6 +65,34 @@
     <button class="pass-btn" id="passBtn" aria-label="Pass the ball">PASS</button>
     <button class="shot" id="shotBtn">SHOOT</button>
     <button class="action" id="action">PLAY AGAIN</button>
+    <button class="menu-btn" id="menuBtn" aria-label="Open career and team menu">≡</button>
+  </div>
+  <div class="panel" id="panel">
+    <div class="sheet">
+      <div class="sheet-head"><h2 id="sheetTitle">CLUB & CAREER</h2><button class="close" id="closePanel" aria-label="Close">×</button></div>
+      <div class="tabs">
+        <button class="tab active" data-tab="directory">TEAM DIRECTORY</button>
+        <button class="tab" data-tab="career">MY CAREER</button>
+        <button class="tab" data-tab="management">MANAGEMENT</button>
+      </div>
+      <div class="content">
+        <section class="view active" id="directory">
+          <p class="notice">Curated starter catalog — not an exhaustive directory of every active club or youth squad.</p>
+          <div class="controls">
+            <select id="teamType"><option value="all">All teams</option><option value="national">National teams</option><option value="club">Clubs</option></select>
+            <select id="ageGroup"><option value="Senior">Senior</option><option value="U20">U20</option><option value="U18">U18</option><option value="U16">U16</option></select>
+            <input id="teamSearch" placeholder="Search team or country" />
+          </div>
+          <div class="grid" id="teamGrid"></div>
+        </section>
+        <section class="view" id="career">
+          <div id="careerProfile"></div>
+        </section>
+        <section class="view" id="management">
+          <div id="managementContent"></div>
+        </section>
+      </div>
+    </div>
   </div>
 <script>
 (() => {
@@ -63,6 +113,45 @@ shotBtn.addEventListener('pointerdown',e=>{e.preventDefault();shoot();});
 passBtn.addEventListener('pointerdown',e=>{e.preventDefault();passBall();});
 
 const rand=(a,b)=>a+Math.random()*(b-a);
+
+// Starter, deliberately non-exhaustive team catalog.
+const nationalCountries=['Albania','Australia','Brazil','Canada','China','Croatia','France','Germany','Greece','Hungary','Italy','Japan','Kazakhstan','Montenegro','Netherlands','New Zealand','Romania','Serbia','South Africa','Spain','USA'];
+const clubs=['Pro Recco','Jug Dubrovnik','CN Barceloneta','Olympiacos','FTC-Telekom','Ferencváros','HAVK Mladost','AN Brescia','Vasas','Spandau 04','CN Sabadell','CN Sant Andreu','CN Marseille','Steaua București','Dinamo Tbilisi','Barceloneta','New York Athletic Club','LA Athletic Club','Sydney University','Fremantle Mariners','Adelaide Jets','Waitakere','Sirens','Valletta','San Giljan','Partizan','Crvena zvezda','VK Primorac','Jadran Herceg Novi','Vouliagmeni','Panathinaikos','Pays d’Aix','OSC Potsdam','White Sharks','Hapoel Kfar','Trieste','RN Florentia','CN Posillipo','Savona','Solaris','Szolnoki Dózsa','Debrecen','UVSE','Miskolc','Mataró','Terrassa','Rubí','Montpellier','Tourcoing','Dynamo Moscow','Spartak Moscow','Orvash'];
+const teams=[
+  ...nationalCountries.map((name,i)=>({name:`${name} Senior`,country:name,type:'national',age:'Senior',rank:90-i*.7,club:false})),
+  ...nationalCountries.slice(0,16).flatMap(name=>['U20','U18','U16'].map(age=>({name:`${name} ${age}`,country:name,type:'national',age,rank:70,club:false}))),
+  ...clubs.map((name,i)=>({name,country:name.includes('CN ')||name.includes('Barcel')?'Spain':name.includes('Jug')||name.includes('Mladost')||name.includes('Jadran')||name.includes('Primorac')?'Croatia/Montenegro':name.includes('Olympiacos')||name.includes('Vouliagmeni')||name.includes('Panathinaikos')?'Greece':name.includes('Recco')||name.includes('Brescia')||name.includes('Trieste')||name.includes('Florentia')||name.includes('Posillipo')||name.includes('Savona')?'Italy':name.includes('FTC')||name.includes('Vasas')||name.includes('Ferenc')||name.includes('Debrecen')||name.includes('UVSE')||name.includes('Szolnoki')||name.includes('Miskolc')?'Hungary':'International',type:'club',age:'Senior',rank:82-i*.25,club:true}))
+];
+
+let career=JSON.parse(localStorage.getItem('blueTideCareer')||'null')||{name:'Alex Carter',age:17,team:'Pro Recco U18',position:'Centre forward',season:1,xp:0,goals:0,matches:0,saves:0,training:{speed:54,shooting:58,passing:52,fitness:60}};
+let management=JSON.parse(localStorage.getItem('blueTideManagement')||'null')||{club:'Pro Recco',budget:18.5,selected:new Set([0,1,2,3,4,5,6])};
+if(Array.isArray(management.selected))management.selected=new Set(management.selected);
+
+const panel=document.getElementById('panel'),menuBtn=document.getElementById('menuBtn'),closePanel=document.getElementById('closePanel');
+menuBtn.onclick=()=>{panel.classList.add('open');running=false;renderDirectory();renderCareer();renderManagement();};
+closePanel.onclick=()=>{panel.classList.remove('open');running=true;};
+panel.addEventListener('pointerdown',e=>{if(e.target===panel)closePanel.click();});
+document.querySelectorAll('.tab').forEach(tab=>tab.onclick=()=>{document.querySelectorAll('.tab,.view').forEach(el=>el.classList.remove('active'));tab.classList.add('active');document.getElementById(tab.dataset.tab).classList.add('active');});
+
+function saveCareer(){localStorage.setItem('blueTideCareer',JSON.stringify(career));localStorage.setItem('blueTideManagement',JSON.stringify({...management,selected:[...management.selected]}));}
+function renderDirectory(){
+  const type=document.getElementById('teamType').value,age=document.getElementById('ageGroup').value,q=document.getElementById('teamSearch').value.trim().toLowerCase();
+  const list=teams.filter(t=>(type==='all'||t.type===type)&&(t.age===age)&&(!q||(t.name+' '+t.country).toLowerCase().includes(q))).slice(0,90);
+  document.getElementById('teamGrid').innerHTML=list.length?list.map((t,i)=>`<article class="card"><strong>${t.name}</strong><span>${t.type==='national'?t.country:'Club'} · ${t.age} · Rating ${Math.round(t.rank)}</span><button data-team="${t.name.replace(/"/g,'&quot;')}">SELECT TEAM</button></article>`).join(''):'<article class="card"><strong>No exact matches</strong><span>Try another age group or search.</span></article>';
+  document.querySelectorAll('[data-team]').forEach(b=>b.onclick=()=>{management.club=b.dataset.team.replace(/ (Senior|U20|U18|U16)$/,'');career.team=b.dataset.team;saveCareer();renderCareer();renderManagement();b.textContent='SELECTED ✓';});
+}
+['teamType','ageGroup','teamSearch'].forEach(id=>document.getElementById(id).addEventListener(id==='teamSearch'?'input':'change',renderDirectory));
+
+function renderCareer(){
+  document.getElementById('careerProfile').innerHTML=`<div class="card"><strong>${career.name}</strong><span>Age ${career.age} · ${career.team} · ${career.position}</span><div class="stats"><div class="stat"><b>${career.season}</b>SEASON</div><div class="stat"><b>${career.goals}</b>GOALS</div><div class="stat"><b>${career.matches}</b>MATCHES</div><div class="stat"><b>${career.saves}</b>SAVES</div></div><div class="stats"><div class="stat"><b>${career.training.shooting}</b>SHOOT</div><div class="stat"><b>${career.training.passing}</b>PASS</div><div class="stat"><b>${career.training.speed}</b>SPEED</div><div class="stat"><b>${career.training.fitness}</b>FITNESS</div></div><button class="career-btn" id="trainBtn">COMPLETE TRAINING (+3 XP)</button></div>`;
+  document.getElementById('trainBtn').onclick=()=>{career.xp+=3;const keys=['shooting','passing','speed','fitness'];career.training[keys[Math.floor(Math.random()*keys.length)]]+=1;saveCareer();renderCareer();};
+}
+function renderManagement(){
+  const roster=['2 · Driver','3 · Wing','4 · Centre defender','5 · Wing','6 · Hole guard','7 · Driver','13 · Goalkeeper'];
+  document.getElementById('managementContent').innerHTML=`<div class="card"><strong>${management.club}</strong><span>Season ${career.season} · Budget €${management.budget.toFixed(1)}M</span><div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><b>7</b>ACTIVE</div><div class="stat"><b>${management.budget>=8?'3':'—'}</b>SPOTS</div><div class="stat"><b>${career.xp}</b>XP</div></div></div><div class="roster" style="margin-top:10px">${roster.map((p,i)=>`<div class="card roster-player ${management.selected.has(i)?'selected':''}" data-slot="${i}"><strong>${p}</strong><span>${management.selected.has(i)?'STARTING':'BENCH'}</span></div>`).join('')}</div>`;
+  document.querySelectorAll('.roster-player').forEach(el=>el.onclick=()=>{const i=Number(el.dataset.slot);if(management.selected.has(i)&&management.selected.size>1)management.selected.delete(i);else management.selected.add(i);saveCareer();renderManagement();});
+}
+
 let blueScore=0,redScore=0,timeLeft=90,quarter=1,running=true,hasShot=false,last=0,selected=4;
 const quarterEl=document.getElementById('quarter');
 let player;
