@@ -21,11 +21,13 @@
     .action { position:absolute; left:50%; bottom:23px; transform:translateX(-50%); height:54px; min-width:190px; border:0; border-radius:28px; background:var(--gold); color:#17394a; font:900 16px Arial,sans-serif; letter-spacing:1.5px; box-shadow:0 7px 0 #be8a27,0 10px 22px rgba(0,0,0,.18); pointer-events:auto; cursor:pointer; display:none; }
     .action.show { display:block; }
     .help { position:absolute; left:22px; bottom:21px; color:white; font:700 12px Arial,sans-serif; letter-spacing:1px; text-shadow:0 2px 3px rgba(0,0,0,.35); }
+    .view-label { position:absolute; top:27px; left:24px; color:#e9fbff; font:800 11px Arial,sans-serif; letter-spacing:2px; text-shadow:0 2px 4px #06435d; }
     .touch { position:absolute; display:none; pointer-events:none; }
     .stick { width:116px; height:116px; left:24px; bottom:24px; border:3px solid rgba(255,255,255,.48); border-radius:50%; background:rgba(8,78,112,.28); }
     .stick:after { content:""; position:absolute; width:48px; height:48px; left:31px; top:31px; border-radius:50%; background:rgba(255,255,255,.72); box-shadow:0 3px 10px rgba(0,0,0,.2); }
     .shot { right:28px; bottom:32px; width:88px; height:88px; border-radius:50%; border:3px solid rgba(255,255,255,.7); background:rgba(248,199,75,.8); color:#17394a; font:900 18px Arial,sans-serif; display:none; align-items:center; justify-content:center; pointer-events:auto; }
-    @media (pointer:coarse), (max-width:760px) { .touch { display:block; } .shot { display:flex; } .help { display:none; } .topbar { top:8px; transform:translateX(-50%) scale(.78); transform-origin:top center; } }
+    .pass-btn { position:absolute; right:25px; bottom:25px; width:78px; height:50px; border:2px solid rgba(255,255,255,.75); border-radius:26px; color:white; background:rgba(17,111,160,.9); font:900 14px Arial,sans-serif; letter-spacing:1px; pointer-events:auto; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,.2); }
+    @media (pointer:coarse), (max-width:760px) { .touch { display:block; } .shot { display:flex; } .pass-btn { right:124px; bottom:48px; width:72px; height:46px; } .help { display:none; } .topbar { top:8px; transform:translateX(-50%) scale(.78); transform-origin:top center; } }
   </style>
 </head>
 <body>
@@ -36,20 +38,21 @@
       <div class="clock"><strong id="clock">1:30</strong><span id="quarter">QTR 1</span></div>
       <div class="team right"><span class="score" id="redScore">0</span><span>RED</span></div>
     </div>
-    <div class="help">MOVE  WASD / ARROWS &nbsp;&nbsp; SHOOT  SPACE</div>
+    <div class="help">MOVE  WASD / ARROWS &nbsp;&nbsp; PASS  E &nbsp;&nbsp; SHOOT  SPACE &nbsp;&nbsp; SWITCH  1–7</div>
     <div class="touch stick" id="stick"></div>
+    <button class="pass-btn" id="passBtn" aria-label="Pass the ball">PASS</button>
     <button class="shot" id="shotBtn">SHOOT</button>
     <button class="action" id="action">PLAY AGAIN</button>
   </div>
 <script>
 (() => {
 const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
-const blueEl=document.getElementById('blueScore'), redEl=document.getElementById('redScore'), clockEl=document.getElementById('clock'), action=document.getElementById('action'), stick=document.getElementById('stick'), shotBtn=document.getElementById('shotBtn');
+const blueEl=document.getElementById('blueScore'), redEl=document.getElementById('redScore'), clockEl=document.getElementById('clock'), action=document.getElementById('action'), stick=document.getElementById('stick'), shotBtn=document.getElementById('shotBtn'), passBtn=document.getElementById('passBtn');
 let W=0,H=0,pool={};
 function resize(){ const dpr=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight; canvas.width=W*dpr; canvas.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); const pad=Math.max(22,Math.min(W*.065,75)); pool={x:pad,y:Math.max(108,H*.16),w:W-pad*2,h:H-Math.max(108,H*.16)-Math.max(35,H*.09)}; }
 addEventListener('resize',resize); resize();
 const keys={};
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'){e.preventDefault();shoot();}});
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'){e.preventDefault();shoot();}if(e.key.toLowerCase()==='e'){passBall();}if(/^\d$/.test(e.key)){const n=Number(e.key);if(n>=1&&n<=7){selected=n-1;player=blueTeam[selected];}}});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 let touchMove={x:0,y:0}, touchId=null;
 stick.addEventListener('pointerdown',e=>{touchId=e.pointerId;stick.setPointerCapture(e.pointerId);});
@@ -57,17 +60,48 @@ function updateStick(e){if(e.pointerId!==touchId)return;const r=stick.getBoundin
 stick.addEventListener('pointermove',updateStick);
 stick.addEventListener('pointerup',()=>{touchId=null;touchMove.x=0;touchMove.y=0;});
 shotBtn.addEventListener('pointerdown',e=>{e.preventDefault();shoot();});
+passBtn.addEventListener('pointerdown',e=>{e.preventDefault();passBall();});
 
 const rand=(a,b)=>a+Math.random()*(b-a);
-let blueScore=0,redScore=0,timeLeft=90,quarter=1,running=true,hasShot=false,last=0;
-const clockElStrong=clockEl;
+let blueScore=0,redScore=0,timeLeft=90,quarter=1,running=true,hasShot=false,last=0,selected=4;
 const quarterEl=document.getElementById('quarter');
-const player={x:0,y:0,r:20,vx:0,vy:0,team:'blue'};
+let player;
 let ball={x:0,y:0,r:9,vx:0,vy:0,owner:null,spin:0};
-let red={x:0,y:0,r:20,vx:0,vy:0,team:'red',aiPhase:0};
-function resetPositions(){player.x=pool.x+pool.w*.28;player.y=pool.y+pool.h*.55;red.x=pool.x+pool.w*.72;red.y=pool.y+pool.h*.45;ball.x=pool.x+pool.w*.5;ball.y=pool.y+pool.h*.5;ball.vx=0;ball.vy=0;ball.owner=player;player.vx=player.vy=red.vx=red.vy=0;}
+const blueTeam=[
+ {n:1,x:0,y:0,r:18,vx:0,vy:0}, {n:2,x:0,y:0,r:18,vx:0,vy:0},
+ {n:3,x:0,y:0,r:18,vx:0,vy:0}, {n:4,x:0,y:0,r:18,vx:0,vy:0},
+ {n:5,x:0,y:0,r:18,vx:0,vy:0}, {n:6,x:0,y:0,r:18,vx:0,vy:0},
+ {n:13,x:0,y:0,r:20,vx:0,vy:0,keeper:true}
+];
+const redTeam=[
+ {n:1,x:0,y:0,r:18,vx:0,vy:0}, {n:2,x:0,y:0,r:18,vx:0,vy:0},
+ {n:3,x:0,y:0,r:18,vx:0,vy:0}, {n:4,x:0,y:0,r:18,vx:0,vy:0},
+ {n:5,x:0,y:0,r:18,vx:0,vy:0}, {n:6,x:0,y:0,r:18,vx:0,vy:0},
+ {n:13,x:0,y:0,r:20,vx:0,vy:0,keeper:true}
+];
+player=blueTeam[selected];
+function resetPositions(){
+  const xs=[.18,.30,.42,.30,.42,.55,.08], ys=[.28,.35,.22,.68,.78,.58,.50];
+  blueTeam.forEach((p,i)=>{p.x=pool.x+pool.w*xs[i];p.y=pool.y+pool.h*ys[i];p.vx=p.vy=0;});
+  const rx=[.82,.70,.58,.70,.58,.45,.92], ry=[.28,.35,.22,.68,.78,.58,.50];
+  redTeam.forEach((p,i)=>{p.x=pool.x+pool.w*rx[i];p.y=pool.y+pool.h*ry[i];p.vx=p.vy=0;});
+  player=blueTeam[selected];
+  ball.x=pool.x+pool.w*.5;ball.y=pool.y+pool.h*.5;ball.vx=0;ball.vy=0;ball.owner=blueTeam[selected];
+}
 resetPositions();
-function shoot(){if(!running)return;if(ball.owner===player){const dx=pool.x+pool.w-player.x,dy=(pool.y+pool.h*.5)-player.y;const l=Math.hypot(dx,dy)||1;ball.owner=null;ball.vx=dx/l*520+player.vx*.25;ball.vy=dy/l*520+player.vy*.25;hasShot=true;}else if(!ball.owner){const dx=pool.x+pool.w-ball.x,dy=(pool.y+pool.h*.5)-ball.y;const l=Math.hypot(dx,dy)||1;ball.vx+=dx/l*70;ball.vy+=dy/l*70;}}
+function shoot(){if(!running)return;const owner=ball.owner;if(owner&&blueTeam.includes(owner)){const dx=pool.x+pool.w-owner.x,dy=(pool.y+pool.h*.5)-owner.y;const l=Math.hypot(dx,dy)||1;ball.owner=null;ball.vx=dx/l*520+owner.vx*.25;ball.vy=dy/l*520+owner.vy*.25;hasShot=true;}else if(!ball.owner){const dx=pool.x+pool.w-ball.x,dy=pool.y+pool.h*.5-ball.y,l=Math.hypot(dx,dy)||1;ball.vx+=dx/l*70;ball.vy+=dy/l*70;}}
+function passBall(){
+  if(!running||!ball.owner||!blueTeam.includes(ball.owner))return;
+  const passer=ball.owner;
+  const target=blueTeam.filter(p=>p!==passer&&!p.keeper).reduce((best,p)=>{
+    const dx=p.x-passer.x,dy=p.y-passer.y;
+    const score=Math.hypot(dx,dy)+Math.max(0,-dx)*1.5;
+    return !best||score<best.score?{p,score}:best;
+  },null)?.p;
+  if(!target)return;
+  const dx=target.x-passer.x,dy=target.y-passer.y,l=Math.hypot(dx,dy)||1;
+  ball.owner=null;ball.x=passer.x;ball.y=passer.y;ball.vx=dx/l*430+passer.vx*.2;ball.vy=dy/l*430+passer.vy*.2;hasShot=false;
+}
 action.onclick=()=>{blueScore=0;redScore=0;timeLeft=90;quarter=1;running=true;action.classList.remove('show');blueEl.textContent='0';redEl.textContent='0';quarterEl.textContent='QTR 1';resetPositions();};
 
 function goal(side){if(side==='blue')blueScore++;else redScore++;blueEl.textContent=blueScore;redEl.textContent=redScore;resetPositions();}
@@ -94,20 +128,21 @@ function update(dt){if(!running)return;
   const minX=pool.x+28,maxX=pool.x+pool.w-28,minY=pool.y+28,maxY=pool.y+pool.h-28;
   player.x=Math.max(minX,Math.min(maxX,player.x));player.y=Math.max(minY,Math.min(maxY,player.y));
 
-  const targetX=ball.owner===red?pool.x+pool.w*.82:ball.x,targetY=ball.owner===red?pool.y+pool.h*.5:ball.y;
-  let ax=targetX-red.x,ay=targetY-red.y,al=Math.hypot(ax,ay)||1;
-  red.vx+=(ax/al*145-red.vx)*Math.min(1,dt*4);red.vy+=(ay/al*145-red.vy)*Math.min(1,dt*4);
-  red.x+=red.vx*dt;red.y+=red.vy*dt;red.x=Math.max(minX,Math.min(maxX,red.x));red.y=Math.max(minY,Math.min(maxY,red.y));
+  blueTeam.forEach((p,i)=>{if(i!==selected&&!p.keeper){const home=p.x,pulse=Math.sin(performance.now()/900+i)*12;p.vx+=(Math.cos(i*1.7)*pulse-p.vx*.1)*dt;p.x+=p.vx*dt;p.y+=Math.sin(performance.now()/1100+i)*dt*10;if(p.x<minX||p.x>pool.x+pool.w*.62)p.x=home>p.x?p.x-.5:p.x+.5;p.x=Math.max(minX,Math.min(pool.x+pool.w*.62,p.x));p.y=Math.max(minY,Math.min(maxY,p.y));}});
 
-  if(ball.owner===player){ball.x=player.x+18;ball.y=player.y-8;}else if(ball.owner===red){ball.x=red.x-18;ball.y=red.y-8;}else{
+  redTeam.forEach((p,i)=>{if(p.keeper){p.y+=(pool.y+pool.h*.5-p.y)*dt*2;p.x=pool.x+pool.w-35;}else{const target=ball.owner&&redTeam.includes(ball.owner)?pool.x+pool.w*.82:ball.owner&&blueTeam.includes(ball.owner)?ball.owner.x:ball.x;const dy=ball.owner&&blueTeam.includes(ball.owner)?ball.owner.y:ball.y;let dx=target-p.x,dyv=dy-p.y,l=Math.hypot(dx,dyv)||1;p.vx+=(dx/l*110-p.vx)*dt*4;p.vy+=(dyv/l*110-p.vy)*dt*4;p.x+=p.vx*dt;p.y+=p.vy*dt;p.x=Math.max(pool.x+pool.w*.38,Math.min(maxX,p.x));p.y=Math.max(minY,Math.min(maxY,p.y));}});
+
+  if(ball.owner&&blueTeam.includes(ball.owner)){ball.x=ball.owner.x+16;ball.y=ball.owner.y-7;}else if(ball.owner&&redTeam.includes(ball.owner)){ball.x=ball.owner.x-16;ball.y=ball.owner.y-7;}else{
     ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;ball.vx*=Math.pow(.985,dt*60);ball.vy*=Math.pow(.985,dt*60);
     if(ball.x<pool.x+ball.r){ball.x=pool.x+ball.r;ball.vx=Math.abs(ball.vx)*.72;}if(ball.x>pool.x+pool.w-ball.r){ball.x=pool.x+pool.w-ball.r;ball.vx=-Math.abs(ball.vx)*.72;}if(ball.y<pool.y+ball.r){ball.y=pool.y+ball.r;ball.vy=Math.abs(ball.vy)*.72;}if(ball.y>pool.y+pool.h-ball.r){ball.y=pool.y+pool.h-ball.r;ball.vy=-Math.abs(ball.vy)*.72;}
   }
-  if(Math.hypot(player.x-red.x,player.y-red.y)<42){const dx=red.x-player.x,dy=red.y-player.y,l=Math.hypot(dx,dy)||1;player.x-=dx/l*1.5;red.x+=dx/l*1.5;}
-  if(ball.owner&&!ball.owner.vx&&Math.hypot(ball.owner.x-red.x,ball.owner.y-red.y)<38){/* no steal */}
-  if(ball.owner===null&&Math.hypot(ball.x-player.x,ball.y-player.y)<31)ball.owner=player;
-  if(ball.owner===null&&Math.hypot(ball.x-red.x,ball.y-red.y)<31)ball.owner=red;
-  if(ball.owner===red){if(Math.hypot(red.x-(pool.x+pool.w*.82),red.y-(pool.y+pool.h*.5))<180){const dx=pool.x-player.x,dy=pool.y+pool.h*.5-red.y,l=Math.hypot(dx,dy)||1;ball.owner=null;ball.vx=dx/l*450;ball.vy=dy/l*450;}}
+  if(!ball.owner){
+    let closest=null,closestRed=null,db=Infinity,dr=Infinity;
+    blueTeam.forEach(p=>{const d=Math.hypot(ball.x-p.x,ball.y-p.y);if(d<db){db=d;closest=p;}});
+    redTeam.forEach(p=>{const d=Math.hypot(ball.x-p.x,ball.y-p.y);if(d<dr){dr=d;closestRed=p;}});
+    if(db<31)ball.owner=closest;if(dr<31&&dr<db)ball.owner=closestRed;
+  }
+  if(ball.owner&&redTeam.includes(ball.owner)&&Math.hypot(ball.owner.x-(pool.x+pool.w*.82),ball.owner.y-(pool.y+pool.h*.5))<180){const dx=pool.x-(ball.owner.x),dy=pool.y+pool.h*.5-ball.owner.y,l=Math.hypot(dx,dy)||1;ball.owner=null;ball.vx=dx/l*450;ball.vy=dy/l*450;}
   if(ball.x>pool.x+pool.w+20&&!ball.owner){goal('blue');}
   if(ball.x<pool.x-20&&!ball.owner){goal('red');}
 }
@@ -122,7 +157,8 @@ function draw(){ctx.clearRect(0,0,W,H);
   ctx.fillStyle='rgba(8,73,104,.12)';ctx.fillRect(pool.x,pool.y,46,pool.h);ctx.fillRect(pool.x+pool.w-46,pool.y,46,pool.h);
   ctx.fillStyle='#f2efe2';ctx.fillRect(pool.x-5,pool.y+pool.h*.36,10,pool.h*.28);ctx.fillRect(pool.x+pool.w-5,pool.y+pool.h*.36,10,pool.h*.28);
   ctx.fillStyle='#d9c56a';ctx.beginPath();ctx.arc(pool.x,pool.y+pool.h*.5,7,0,Math.PI*2);ctx.arc(pool.x+pool.w,pool.y+pool.h*.5,7,0,Math.PI*2);ctx.fill();
-  drawPlayer(red.x,red.y,red.r,'#e95a43','#b92f29','R');drawPlayer(player.x,player.y,player.r,'#f1f5df','#0d6d96','B',true);
+  redTeam.forEach(p=>drawPlayer(p.x,p.y,p.r,'#e95a43','#b92f29',String(p.n)));
+  blueTeam.forEach((p,i)=>drawPlayer(p.x,p.y,p.r,'#f1f5df','#0d6d96',String(p.n),i===selected));
   ctx.save();ctx.shadowColor='rgba(0,38,55,.38)';ctx.shadowBlur=7;ctx.shadowOffsetY=5;ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2);ctx.fillStyle='#f8c84b';ctx.fill();ctx.restore();
   ctx.strokeStyle='#fff4a9';ctx.lineWidth=2;ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r*.45,0,Math.PI*2);ctx.stroke();
 }
