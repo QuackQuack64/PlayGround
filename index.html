@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#131c1b">
+  <title>Paws of the Rhine — Field Dispatch</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+  </script>
+</head>
+<body>
+  <main id="game-shell">
+    <div id="game-world" aria-label="3D battlefield game"></div>
+    <div class="vignette"></div>
+    <header class="topbar">
+      <div class="brand"><div class="brand-mark">✦</div><div><span class="eyebrow">FIELD DISPATCH · 1944</span><h1>PAWS <i>OF THE</i> RHINE</h1></div></div>
+      <div class="mission-tag"><span class="live-dot"></span><span>OPERATION: SAUSAGE RUN</span><b>01</b></div>
+      <button class="sound-button" id="sound-toggle" aria-label="Toggle sound">♫ <span>SOUND ON</span></button>
+    </header>
+    <section class="mission-card">
+      <div class="card-kicker"><span class="kicker-line"></span> YOUR ORDERS</div>
+      <h2>Retrieve the<br><em>field dispatches.</em></h2>
+      <p>Three messages are scattered across no-man’s-land. Bring them to the signal flare before the patrol closes in.</p>
+      <div class="objective-list"><div><span class="objective-check" id="objective-check">01</span><span>FIELD DISPATCHES</span></div><strong id="dispatch-count">0 / 3</strong></div>
+      <div class="progress-track"><span id="progress-fill"></span></div>
+      <div class="new-mechanic"><div class="sausage-icon">⌁</div><div><small>FIELD TRICK · NEW</small><b>SAUSAGE DECOY</b><span>Toss a snack to pull the patrol away.</span></div><kbd>E</kbd></div>
+    </section>
+    <div class="right-stack"><div class="compass-card"><span class="eyebrow">OBJECTIVE BEARING</span><div class="compass"><span class="compass-n">N</span><span class="compass-arrow" id="compass-arrow">➤</span><span class="compass-center"></span></div><span class="bearing-label" id="bearing-label">FOLLOW THE SIGNAL</span></div><div class="threat-card"><span class="threat-icon">◈</span><div><small>CAT PATROL</small><b id="threat-label">SEARCHING</b></div><div class="threat-bars"><i></i><i></i><i></i><i></i></div></div></div>
+    <div class="bottom-left"><div class="health-panel"><div class="health-icon">♥</div><div class="health-copy"><small>FIELD CONDITION</small><b id="health-label">FIT TO FIGHT</b><div class="health-track"><span id="health-fill"></span></div></div><strong id="health-number">100</strong></div><div class="controls-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>MOVE</span><kbd class="wide">SPACE</kbd><span>PEA SHOOTER</span></div></div>
+    <div class="bottom-right"><div class="map-label">WESTERN FRONT <span>·</span> SECTOR 07</div><div class="minimap"><canvas id="mini-map" width="150" height="112"></canvas><div class="map-caption"><span>YOU</span><i></i><span>DISPATCH</span><b>⟡</b></div></div></div>
+    <div class="toast" id="toast"></div>
+    <div class="mobile-controls" id="mobile-controls"><div class="dpad"><button data-dir="up">▲</button><div><button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button></div></div><div class="mobile-actions"><button id="fire-touch">FIRE</button><button id="decoy-touch">DECOY</button></div></div>
+    <section class="overlay" id="start-overlay"><div class="overlay-card"><div class="stamp">ALL PAWS ON DECK</div><div class="hero-badge">🐶</div><p class="overlay-kicker">A TINY TALE FROM THE WESTERN FRONT</p><h2>One dog.<br><em>Three dispatches.</em></h2><p class="overlay-copy">The cat patrol has the bridge. Slip through the ruined village, retrieve the messages, and signal the squad. Keep your head down, soldier.</p><div class="skin-picker"><div class="skin-heading">CHOOSE YOUR FIELD KIT <span>3 OUTFITS</span></div><div class="skin-options"><button class="skin-option selected" data-skin="field"><i class="skin-swatch field-swatch">🐶</i><b>FIELD KIT</b><small>STANDARD</small></button><button class="skin-option" data-skin="desert"><i class="skin-swatch desert-swatch">🐶</i><b>DESERT RUNNER</b><small>SAND &amp; RUST</small></button><button class="skin-option" data-skin="night"><i class="skin-swatch night-swatch">🐶</i><b>NIGHT COURIER</b><small>NAVY &amp; TEAL</small></button></div></div><div class="briefing-row"><span><b>WASD</b> MOVE</span><span><b>SPACE / CLICK</b> FIRE</span><span><b>E</b> SAUSAGE DECOY</span></div><button class="primary-button" id="start-button">DEPLOY, SOLDIER <span>→</span></button><div class="small-note">A playful, fictional toy-soldier adventure</div></div></section>
+    <section class="overlay hidden" id="end-overlay"><div class="overlay-card"><div class="stamp" id="end-stamp">MISSION REPORT</div><div class="hero-badge" id="end-icon">🏁</div><p class="overlay-kicker" id="end-kicker">DISPATCH DELIVERED</p><h2 id="end-title">Well played,<br><em>good dog.</em></h2><p class="overlay-copy" id="end-copy">Every message made it home. The squad is already celebrating.</p><div class="briefing-row results"><span>DISPATCHES <b id="result-dispatches">3 / 3</b></span><span>TIME <b id="result-time">00:00</b></span><span>DECOYS <b id="result-decoys">0</b></span></div><button class="primary-button" id="restart-button">RUN IT AGAIN <span>↻</span></button><div class="small-note">The front is a little safer tonight.</div></div></section>
+    <div id="loading"><span class="loader-paw">🐾</span><span>SETTING THE SCENE…</span></div>
+  </main>
+  <script type="module" src="game.js"></script>
+</body>
+</html>
