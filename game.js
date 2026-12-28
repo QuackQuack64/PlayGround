@@ -71,18 +71,21 @@ function finish(win){if(!running)return;running=false;won=win;const stamp=$('#en
 
 let deployed=false;
 function deploySoldier(){
-  if(deployed)return;
+  if(deployed || startOverlay.classList.contains('hidden')) return;
   scene.remove(player);
   player=makeDog(selectedSkin);
   player.position.set(-21,0,18);
   scene.add(player);
-  startOverlay.classList.add('hidden');
   deployed=true;
   resetGame();
+  startOverlay.classList.add('hidden');
+  toast('DEPLOYED · '+selectedSkin.toUpperCase()+' KIT');
 }
-$('#start-button').addEventListener('click',deploySoldier);
+const startButton=$('#start-button');
+startButton.type='button';
+startButton.addEventListener('click',e=>{e.preventDefault();deploySoldier();});
 $('#restart-button').addEventListener('click',()=>resetGame());
-window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Enter'&&!deployed&&!startOverlay.classList.contains('hidden')){e.preventDefault();deploySoldier();}if(e.code==='KeyE')placeDecoy();if(e.code==='Space'){e.preventDefault();fireFriendly();}});window.addEventListener('keyup',e=>{keys[e.code]=false;});window.addEventListener('mousedown',e=>{if(running&&!e.target.closest('button'))fireFriendly();});
+window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Enter'){if(!deployed&&!startOverlay.classList.contains('hidden')){e.preventDefault();deploySoldier();}}if(e.code==='KeyE')placeDecoy();if(e.code==='Space'){e.preventDefault();fireFriendly();}});window.addEventListener('keyup',e=>{keys[e.code]=false;});window.addEventListener('mousedown',e=>{if(running&&!e.target.closest('button'))fireFriendly();});
 $('#fire-touch').addEventListener('pointerdown',e=>{e.preventDefault();fireFriendly();});$('#decoy-touch').addEventListener('pointerdown',e=>{e.preventDefault();placeDecoy();});document.querySelectorAll('[data-dir]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();keys['mobile-'+b.dataset.dir]=true;}));document.querySelectorAll('[data-dir]').forEach(b=>b.addEventListener('pointerup',()=>{keys['mobile-'+b.dataset.dir]=false;}));document.querySelectorAll('[data-dir]').forEach(b=>b.addEventListener('pointercancel',()=>{keys['mobile-'+b.dataset.dir]=false;}));
 
 const mini=$('#mini-map'),ctx=mini.getContext('2d');
