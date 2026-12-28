@@ -70,22 +70,43 @@ function resetGame(){health=100;carried=0;decoys=0;won=false;elapsed=0;startTime
 function finish(win){if(!running)return;running=false;won=win;const stamp=$('#end-stamp'),k=$('#end-kicker'),title=$('#end-title'),copy=$('#end-copy'),icon=$('#end-icon');if(win){stamp.textContent='MISSION SUCCESS';k.textContent='DISPATCH DELIVERED';title.innerHTML='Well played,<br><em>good dog.</em>';copy.textContent='Every message made it home. The squad is already celebrating.';icon.textContent='🏁';}else{stamp.textContent='MISSION FAILED';k.textContent='RETURN TO COVER';title.innerHTML='Head back to the<br><em>field, soldier.</em>';copy.textContent='The patrol got the better of you. Try another route and use the sausage decoy.';icon.textContent='✚';}$('#result-dispatches').textContent=`${carried} / 3`;const s=Math.floor(elapsed);$('#result-time').textContent=`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;$('#result-decoys').textContent=decoys;endOverlay.classList.remove('hidden');}
 
 let deployed=false;
+
 function deploySoldier(){
-  if(deployed || startOverlay.classList.contains('hidden')) return;
+  if(deployed) return;
+
   scene.remove(player);
+
   player=makeDog(selectedSkin);
   player.position.set(-21,0,18);
+  player.rotation.set(0,0,0);
   scene.add(player);
+
   deployed=true;
-  resetGame();
   startOverlay.classList.add('hidden');
-  toast('DEPLOYED · '+selectedSkin.toUpperCase()+' KIT');
+  startOverlay.setAttribute('aria-hidden','true');
+  resetGame();
+  toast(`DEPLOYED · ${selectedSkin.toUpperCase()} KIT`);
 }
+
 const startButton=$('#start-button');
-startButton.type='button';
-startButton.addEventListener('click',e=>{e.preventDefault();deploySoldier();});
-$('#restart-button').addEventListener('click',()=>resetGame());
-window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Enter'){if(!deployed&&!startOverlay.classList.contains('hidden')){e.preventDefault();deploySoldier();}}if(e.code==='KeyE')placeDecoy();if(e.code==='Space'){e.preventDefault();fireFriendly();}});window.addEventListener('keyup',e=>{keys[e.code]=false;});window.addEventListener('mousedown',e=>{if(running&&!e.target.closest('button'))fireFriendly();});
+startButton.addEventListener('click',deploySoldier);
+
+window.addEventListener('keydown',e=>{
+  keys[e.code]=true;
+
+  if(e.code==='Enter' && !deployed && !startOverlay.classList.contains('hidden')){
+    e.preventDefault();
+    deploySoldier();
+  }
+
+  if(e.code==='KeyE') placeDecoy();
+  if(e.code==='Space'){
+    e.preventDefault();
+    fireFriendly();
+  }
+});
+
+$('#restart-button').addEventListener('click',()=>resetGame());window.addEventListener('keyup',e=>{keys[e.code]=false;});window.addEventListener('mousedown',e=>{if(running&&!e.target.closest('button'))fireFriendly();});
 $('#fire-touch').addEventListener('pointerdown',e=>{e.preventDefault();fireFriendly();});$('#decoy-touch').addEventListener('pointerdown',e=>{e.preventDefault();placeDecoy();});document.querySelectorAll('[data-dir]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();keys['mobile-'+b.dataset.dir]=true;}));document.querySelectorAll('[data-dir]').forEach(b=>b.addEventListener('pointerup',()=>{keys['mobile-'+b.dataset.dir]=false;}));document.querySelectorAll('[data-dir]').forEach(b=>b.addEventListener('pointercancel',()=>{keys['mobile-'+b.dataset.dir]=false;}));
 
 const mini=$('#mini-map'),ctx=mini.getContext('2d');
