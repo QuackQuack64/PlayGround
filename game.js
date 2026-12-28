@@ -45,7 +45,7 @@ function makeDog(skin='field'){
 function makeCat(){const g=new THREE.Group();box(g,mats.charcoal,0,1.02,0,.85,1.05,.62);mesh(g,geo.capsule,mats.creamfur,0,1.95,0,.46,.58,.44);for(const x of [-.28,.28]){const ear=mesh(g,geo.cone,mats.creamfur,x,2.38,-.02,.18,.46,.18);ear.rotation.z=x>0?-0.18:.18;}mesh(g,geo.sphere,mats.muzzle,0,1.82,-.43,.28,.16,.21);mesh(g,geo.sphere,mats.black,0,1.89,-.61,.07,.06,.05);mesh(g,geo.sphere,mat(0x3b463d),0,2.36,-.02,.58,.15,.5);box(g,mat(0x3b463d),-.44,.45,-.02,.2,.82,.22);box(g,mat(0x3b463d),.44,.45,-.02,.2,.82,.22);mesh(g,geo.cylinder,mats.charcoal,.55,.83,-.1,.09,.09,.7,8);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});return g;}
 
 let selectedSkin='field';document.querySelectorAll('.skin-option').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.skin-option').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');selectedSkin=b.dataset.skin;}));
-const player=makeDog(selectedSkin);scene.add(player);player.position.set(-21,0,18);
+let player=makeDog(selectedSkin);scene.add(player);player.position.set(-21,0,18);
 const flare=new THREE.Group();flare.position.set(21,0,18);scene.add(flare);cylinder(flare,mats.wood,0,.75,0,.14,.18,1.5,8);mesh(flare,geo.sphere,mats.gold,0,1.7,0,.55,.8,.55);mesh(flare,geo.cylinder,mats.red,0,1.82,.46,.7,.7,.13,12);mesh(flare,geo.sphere,mats.glow,0,2.45,0,.32,.32,.32);const beaconLight=new THREE.PointLight(0xcddf87,3,9);beaconLight.position.set(0,2,0);flare.add(beaconLight);
 
 const pickupPositions=[[-17,-16],[4,-12],[16,2]];let dispatches=[];
@@ -69,11 +69,20 @@ function placeDecoy(){if(!running||decoys>=3&&decoy.ttl>0)return;decoys++;if(dec
 function resetGame(){health=100;carried=0;decoys=0;won=false;elapsed=0;startTime=performance.now();player.position.set(-21,0,18);player.rotation.y=0;spawnDispatches();spawnEnemies();bullets.splice(0).forEach(b=>scene.remove(b));enemyBullets.splice(0).forEach(b=>scene.remove(b));if(decoy.group)scene.remove(decoy.group);decoy.group=null;decoy.ttl=0;updateHUD();endOverlay.classList.add('hidden');running=true;}
 function finish(win){if(!running)return;running=false;won=win;const stamp=$('#end-stamp'),k=$('#end-kicker'),title=$('#end-title'),copy=$('#end-copy'),icon=$('#end-icon');if(win){stamp.textContent='MISSION SUCCESS';k.textContent='DISPATCH DELIVERED';title.innerHTML='Well played,<br><em>good dog.</em>';copy.textContent='Every message made it home. The squad is already celebrating.';icon.textContent='🏁';}else{stamp.textContent='MISSION FAILED';k.textContent='RETURN TO COVER';title.innerHTML='Head back to the<br><em>field, soldier.</em>';copy.textContent='The patrol got the better of you. Try another route and use the sausage decoy.';icon.textContent='✚';}$('#result-dispatches').textContent=`${carried} / 3`;const s=Math.floor(elapsed);$('#result-time').textContent=`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;$('#result-decoys').textContent=decoys;endOverlay.classList.remove('hidden');}
 
-$('#start-button').addEventListener('click',()=>{scene.remove(player);const old=player;playerData=makeDog(selectedSkin);Object.assign(player,playerData);player.position.set(-21,0,18);scene.add(player);startOverlay.classList.add('hidden');resetGame();});
-// Replace by rebuilding the dog cleanly when the skin changes/deploy starts.
-let playerData=null;
+let deployed=false;
+function deploySoldier(){
+  if(deployed)return;
+  scene.remove(player);
+  player=makeDog(selectedSkin);
+  player.position.set(-21,0,18);
+  scene.add(player);
+  startOverlay.classList.add('hidden');
+  deployed=true;
+  resetGame();
+}
+$('#start-button').addEventListener('click',deploySoldier);
 $('#restart-button').addEventListener('click',()=>resetGame());
-window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')placeDecoy();if(e.code==='Space'){e.preventDefault();fireFriendly();}});window.addEventListener('keyup',e=>{keys[e.code]=false;});window.addEventListener('mousedown',e=>{if(running&&!e.target.closest('button'))fireFriendly();});
+window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Enter'&&!deployed&&!startOverlay.classList.contains('hidden')){e.preventDefault();deploySoldier();}if(e.code==='KeyE')placeDecoy();if(e.code==='Space'){e.preventDefault();fireFriendly();}});window.addEventListener('keyup',e=>{keys[e.code]=false;});window.addEventListener('mousedown',e=>{if(running&&!e.target.closest('button'))fireFriendly();});
 $('#fire-touch').addEventListener('pointerdown',e=>{e.preventDefault();fireFriendly();});$('#decoy-touch').addEventListener('pointerdown',e=>{e.preventDefault();placeDecoy();});document.querySelectorAll('[data-dir]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();keys['mobile-'+b.dataset.dir]=true;}));document.querySelectorAll('[data-dir]').forEach(b=>b.addEventListener('pointerup',()=>{keys['mobile-'+b.dataset.dir]=false;}));document.querySelectorAll('[data-dir]').forEach(b=>b.addEventListener('pointercancel',()=>{keys['mobile-'+b.dataset.dir]=false;}));
 
 const mini=$('#mini-map'),ctx=mini.getContext('2d');
