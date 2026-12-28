@@ -33,7 +33,7 @@
   <div class="hud">
     <div class="topbar">
       <div class="team left"><span>BLUE</span><span class="score" id="blueScore">0</span></div>
-      <div class="clock"><strong id="clock">1:20</strong><span>QTR 1</span></div>
+      <div class="clock"><strong id="clock">1:30</strong><span id="quarter">QTR 1</span></div>
       <div class="team right"><span class="score" id="redScore">0</span><span>RED</span></div>
     </div>
     <div class="help">MOVE  WASD / ARROWS &nbsp;&nbsp; SHOOT  SPACE</div>
@@ -59,20 +59,34 @@ stick.addEventListener('pointerup',()=>{touchId=null;touchMove.x=0;touchMove.y=0
 shotBtn.addEventListener('pointerdown',e=>{e.preventDefault();shoot();});
 
 const rand=(a,b)=>a+Math.random()*(b-a);
-let blueScore=0,redScore=0,timeLeft=80,running=true,hasShot=false,last=0;
+let blueScore=0,redScore=0,timeLeft=90,quarter=1,running=true,hasShot=false,last=0;
+const clockElStrong=clockEl;
+const quarterEl=document.getElementById('quarter');
 const player={x:0,y:0,r:20,vx:0,vy:0,team:'blue'};
 let ball={x:0,y:0,r:9,vx:0,vy:0,owner:null,spin:0};
 let red={x:0,y:0,r:20,vx:0,vy:0,team:'red',aiPhase:0};
 function resetPositions(){player.x=pool.x+pool.w*.28;player.y=pool.y+pool.h*.55;red.x=pool.x+pool.w*.72;red.y=pool.y+pool.h*.45;ball.x=pool.x+pool.w*.5;ball.y=pool.y+pool.h*.5;ball.vx=0;ball.vy=0;ball.owner=player;player.vx=player.vy=red.vx=red.vy=0;}
 resetPositions();
 function shoot(){if(!running)return;if(ball.owner===player){const dx=pool.x+pool.w-player.x,dy=(pool.y+pool.h*.5)-player.y;const l=Math.hypot(dx,dy)||1;ball.owner=null;ball.vx=dx/l*520+player.vx*.25;ball.vy=dy/l*520+player.vy*.25;hasShot=true;}else if(!ball.owner){const dx=pool.x+pool.w-ball.x,dy=(pool.y+pool.h*.5)-ball.y;const l=Math.hypot(dx,dy)||1;ball.vx+=dx/l*70;ball.vy+=dy/l*70;}}
-action.onclick=()=>{blueScore=0;redScore=0;timeLeft=80;running=true;action.classList.remove('show');blueEl.textContent='0';redEl.textContent='0';resetPositions();};
+action.onclick=()=>{blueScore=0;redScore=0;timeLeft=90;quarter=1;running=true;action.classList.remove('show');blueEl.textContent='0';redEl.textContent='0';quarterEl.textContent='QTR 1';resetPositions();};
 
 function goal(side){if(side==='blue')blueScore++;else redScore++;blueEl.textContent=blueScore;redEl.textContent=redScore;resetPositions();}
 function end(){running=false;action.classList.add('show');action.textContent=blueScore===redScore?'SUDDEN DEATH':'PLAY AGAIN';}
+function advanceQuarter(){
+  running=false;
+  if(quarter<4){
+    quarter++;
+    quarterEl.textContent='QTR '+quarter;
+    action.textContent='START QTR '+quarter;
+    action.classList.add('show');
+    action.onclick=()=>{timeLeft=90;running=true;action.classList.remove('show');resetPositions();};
+  }else{
+    end();
+  }
+}
 
 function update(dt){if(!running)return;
-  timeLeft-=dt;if(timeLeft<=0){timeLeft=0;end();}
+  timeLeft-=dt;if(timeLeft<=0){timeLeft=0;advanceQuarter();}
   let mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+touchMove.x;
   let my=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+touchMove.y;
   const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml;}player.vx+=(mx*180-player.vx)*Math.min(1,dt*8);player.vy+=(my*180-player.vy)*Math.min(1,dt*8);
