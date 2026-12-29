@@ -234,7 +234,20 @@ function update(dt){if(!running)return;
     p.x+=p.vx*dt;p.y+=p.vy*dt;
     p.x=Math.max(pool.x+pool.w-52,Math.min(pool.x+pool.w-22,p.x));
     p.y=Math.max(goalMinY,Math.min(goalMaxY,p.y));
-  }else{const target=ball.owner&&redTeam.includes(ball.owner)?pool.x+pool.w*.82:ball.owner&&blueTeam.includes(ball.owner)?ball.owner.x:ball.x;const dy=ball.owner&&blueTeam.includes(ball.owner)?ball.owner.y:ball.y;let dx=target-p.x,dyv=dy-p.y,l=Math.hypot(dx,dyv)||1;p.vx+=(dx/l*110-p.vx)*dt*4;p.vy+=(dyv/l*110-p.vy)*dt*4;p.x+=p.vx*dt;p.y+=p.vy*dt;p.x=Math.max(pool.x+pool.w*.38,Math.min(maxX,p.x));p.y=Math.max(minY,Math.min(maxY,p.y));}});
+  }else{
+    const carrier=ball.owner&&blueTeam.includes(ball.owner)?ball.owner:null;
+    const markIndex=i===1?0:i===2?1:i===3?2:i===4?3:i===5?4:i===6?5:0;
+    const marked=blueTeam[markIndex]||carrier;
+    const pressCarrier=i===1&&carrier;
+    const target=pressCarrier?carrier:marked;
+    const desiredX=pressCarrier?target.x:Math.max(pool.x+pool.w*.43,Math.min(pool.x+pool.w*.78,target.x+(target.x>pool.x+pool.w*.5?-8:18)));
+    const desiredY=pressCarrier?target.y:target.y+(i%2===0?-22:22);
+    let dx=desiredX-p.x,dy=desiredY-p.y,l=Math.hypot(dx,dy)||1;
+    p.vx+=(dx/l*(pressCarrier?118:84)-p.vx)*dt*4;
+    p.vy+=(dy/l*(pressCarrier?118:84)-p.vy)*dt*4;
+    p.x+=p.vx*dt;p.y+=p.vy*dt;
+    p.x=Math.max(pool.x+pool.w*.38,Math.min(maxX,p.x));p.y=Math.max(minY,Math.min(maxY,p.y));
+  }});
 
   if(ball.owner&&blueTeam.includes(ball.owner)){ball.x=ball.owner.x+16;ball.y=ball.owner.y-7;}else if(ball.owner&&redTeam.includes(ball.owner)){ball.x=ball.owner.x-16;ball.y=ball.owner.y-7;}else{
     ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;ball.vx*=Math.pow(.985,dt*60);ball.vy*=Math.pow(.985,dt*60);
